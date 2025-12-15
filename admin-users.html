@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - Masaheimnida</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="admin-dashboard.html">
+                <img src="http://localhost:8000/storage/defaults/masaheimnida.png" alt="Masaheimnida" style="height: 40px; width: auto;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                <span style="display:none; font-weight: 600;">Masaheimnida</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="admin-dashboard.html">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="admin-users.html">Users</a></li>
+                    <li class="nav-item"><a class="nav-link" href="admin-services.html">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="admin-bookings.html">Bookings</a></li>
+                    <li class="nav-item"><a class="nav-link" href="profile.html">Profile</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" id="logoutLink">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Users</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openUserModal()">
+                <i class="bi bi-plus-circle"></i> Add User
+            </button>
+        </div>
+
+        <!-- Search and Filter -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search users...">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="userTypeFilter">
+                            <option value="">All User Types</option>
+                            <option value="admin">Admin</option>
+                            <option value="therapist">Therapist</option>
+                            <option value="client">Client</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-secondary w-100" onclick="loadUsers()">Search</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Type</th>
+                                <th>Verified</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr><td colspan="8" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav id="paginationNav"></nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userModalTitle">Add User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="userForm">
+                        <input type="hidden" id="userId">
+                        <div class="mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="firstname" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="lastname" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-control" id="phone" maxlength="11" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">User Type</label>
+                            <select class="form-select" id="user_type" required>
+                                <option value="client">Client</option>
+                                <option value="therapist">Therapist</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password">
+                            <small class="text-muted">Leave blank to keep current password (edit mode)</small>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="is_verified" checked>
+                                <label class="form-check-label" for="is_verified">Verified</label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveUser()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        let currentPage = 1;
+        let searchQuery = '';
+        let userTypeFilter = '';
+
+        $(document).ready(function() {
+            checkAuth();
+            loadUsers();
+            
+            $('#searchInput').on('keyup', function(e) {
+                if (e.key === 'Enter') {
+                    loadUsers();
+                }
+            });
+
+            $('#userTypeFilter').on('change', function() {
+                loadUsers();
+            });
+
+            $('#logoutLink').on('click', function(e) {
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: 'Do you want to logout?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes, logout!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        logout();
+                    }
+                });
+            });
+        });
+
+        function checkAuth() {
+            const user = getCurrentUser();
+            if (!user || !isAuthenticated() || user.user_type !== 'admin') {
+                window.location.href = 'login.html';
+            }
+        }
+
+        function loadUsers(page = 1) {
+            currentPage = page;
+            searchQuery = $('#searchInput').val();
+            userTypeFilter = $('#userTypeFilter').val();
+
+            const params = new URLSearchParams({
+                page: page,
+            });
+            if (searchQuery) params.append('search', searchQuery);
+            if (userTypeFilter) params.append('user_type', userTypeFilter);
+
+            axios.get(`http://localhost:8000/api/users?${params}`)
+                .then(function(response) {
+                    if (response.data.success) {
+                        displayUsers(response.data.data);
+                        displayPagination(response.data.data);
+                    }
+                })
+                .catch(function(error) {
+                    console.error('Error loading users:', error);
+                    $('#usersTableBody').html('<tr><td colspan="8" class="text-center text-danger">Error loading users</td></tr>');
+                });
+        }
+
+        function displayUsers(data) {
+            const tbody = $('#usersTableBody');
+            tbody.empty();
+
+            if (data.data.length === 0) {
+                tbody.html('<tr><td colspan="8" class="text-center">No users found</td></tr>');
+                return;
+            }
+
+            // Get current logged-in user
+            const currentUser = getCurrentUser();
+            const currentUserId = currentUser ? currentUser.id : null;
+
+            data.data.forEach(user => {
+                // Disable delete button for super admin (user ID 1) and current user's own account
+                let deleteButton;
+                if (user.id === 1) {
+                    deleteButton = '<button class="btn btn-sm btn-danger" disabled title="Super admin cannot be deleted"><i class="bi bi-trash"></i></button>';
+                } else if (user.id === currentUserId) {
+                    deleteButton = '<button class="btn btn-sm btn-danger" disabled title="You cannot delete your own account"><i class="bi bi-trash"></i></button>';
+                } else {
+                    deleteButton = `<button class="btn btn-sm btn-danger" onclick="deleteUser(${user.id})"><i class="bi bi-trash"></i></button>`;
+                }
+                
+                const row = `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.firstname} ${user.lastname}</td>
+                        <td>${user.username}</td>
+                        <td>${user.email}</td>
+                        <td>${user.phone}</td>
+                        <td><span class="badge bg-${getUserTypeBadge(user.user_type)}">${user.user_type}</span></td>
+                        <td>${user.is_verified ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-danger">No</span>'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="editUser(${user.id})"><i class="bi bi-pencil"></i></button>
+                            ${deleteButton}
+                        </td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        }
+
+        function getUserTypeBadge(type) {
+            const badges = {
+                'admin': 'danger',
+                'therapist': 'info',
+                'client': 'primary'
+            };
+            return badges[type] || 'secondary';
+        }
+
+        function displayPagination(data) {
+            const nav = $('#paginationNav');
+            nav.empty();
+
+            if (data.last_page <= 1) return;
+
+            let pagination = '<ul class="pagination">';
+            
+            // Previous
+            pagination += `<li class="page-item ${data.current_page === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="loadUsers(${data.current_page - 1}); return false;">Previous</a>
+            </li>`;
+
+            // Page numbers
+            for (let i = 1; i <= data.last_page; i++) {
+                if (i === 1 || i === data.last_page || (i >= data.current_page - 2 && i <= data.current_page + 2)) {
+                    pagination += `<li class="page-item ${i === data.current_page ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="loadUsers(${i}); return false;">${i}</a>
+                    </li>`;
+                } else if (i === data.current_page - 3 || i === data.current_page + 3) {
+                    pagination += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                }
+            }
+
+            // Next
+            pagination += `<li class="page-item ${data.current_page === data.last_page ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="loadUsers(${data.current_page + 1}); return false;">Next</a>
+            </li>`;
+
+            pagination += '</ul>';
+            nav.html(pagination);
+        }
+
+        function openUserModal() {
+            $('#userModalTitle').text('Add User');
+            $('#userForm')[0].reset();
+            $('#userId').val('');
+            $('#password').prop('required', true);
+            $('#user_type').prop('disabled', false);
+        }
+
+        function editUser(id) {
+            axios.get(`http://localhost:8000/api/users/${id}`)
+                .then(function(response) {
+                    if (response.data.success) {
+                        const user = response.data.data;
+                        $('#userModalTitle').text('Edit User');
+                        $('#userId').val(user.id);
+                        $('#firstname').val(user.firstname);
+                        $('#lastname').val(user.lastname);
+                        $('#username').val(user.username);
+                        $('#email').val(user.email);
+                        $('#phone').val(user.phone);
+                        $('#user_type').val(user.user_type);
+                        $('#is_verified').prop('checked', user.is_verified);
+                        $('#password').prop('required', false);
+                        
+                        // Disable user type dropdown for user ID 1 (super admin)
+                        if (user.id === 1) {
+                            $('#user_type').prop('disabled', true);
+                        } else {
+                            $('#user_type').prop('disabled', false);
+                        }
+                        
+                        $('#userModal').modal('show');
+                    }
+                })
+                .catch(function(error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Error loading user'
+                    });
+                });
+        }
+
+        function saveUser() {
+            const userId = $('#userId').val();
+            const data = {
+                firstname: $('#firstname').val(),
+                lastname: $('#lastname').val(),
+                username: $('#username').val(),
+                email: $('#email').val(),
+                phone: $('#phone').val(),
+                user_type: $('#user_type').val(),
+                is_verified: $('#is_verified').is(':checked') ? 1 : 0,
+            };
+
+            if ($('#password').val()) {
+                data.password = $('#password').val();
+            }
+
+            const url = userId ? `http://localhost:8000/api/users/${userId}` : 'http://localhost:8000/api/users';
+            const method = userId ? 'put' : 'post';
+
+            axios[method](url, data)
+                .then(function(response) {
+                    if (response.data.success) {
+                        $('#userModal').modal('hide');
+                        loadUsers(currentPage);
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: 'User saved successfully',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+                    }
+                })
+                .catch(function(error) {
+                    const message = error.response?.data?.message || 'Error saving user';
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: message
+                    });
+                });
+        }
+
+        function deleteUser(id) {
+            // Get current logged-in user
+            const currentUser = getCurrentUser();
+            const currentUserId = currentUser ? currentUser.id : null;
+
+            // Prevent deletion of super admin
+            if (id === 1) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Cannot Delete',
+                    text: 'Cannot delete super admin account'
+                });
+                return;
+            }
+
+            // Prevent users from deleting their own account
+            if (id === currentUserId) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Cannot Delete',
+                    text: 'You cannot delete your own account'
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    axios.delete(`http://localhost:8000/api/users/${id}`)
+                        .then(function(response) {
+                            if (response.data.success) {
+                                loadUsers(currentPage);
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Deleted!',
+                                    text: 'User deleted successfully',
+                                    timer: 2000,
+                                    showConfirmButton: false
+                                });
+                            }
+                        })
+                        .catch(function(error) {
+                            const message = error.response?.data?.message || 'Error deleting user';
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: message
+                            });
+                        });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+
